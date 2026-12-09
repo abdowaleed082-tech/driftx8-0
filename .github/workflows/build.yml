@@ -19,12 +19,18 @@ jobs:
           sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev build-essential libltdl-dev
       - name: Install buildozer
         run: pip install "cython<3" setuptools git+https://github.com/kivy/buildozer.git
-      - name: Prepare Android SDK
+      - name: Prime SDK (may fail, expected)
+        run: buildozer -v android debug || true
+      - name: Fix build-tools
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-34" > /dev/null
-          sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME" buildozer.spec
-          ls $ANDROID_HOME/build-tools/34.0.0/aidl
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          yes | $SDK/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          $SDK/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0"
+          cd $SDK/build-tools
+          for d in *; do
+            if [ "$d" != "34.0.0" ]; then rm -rf "$d"; fi
+          done
+          ls $SDK/build-tools/34.0.0/aidl
       - name: Build APK
         run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
